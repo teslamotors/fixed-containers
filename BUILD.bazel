@@ -1391,6 +1391,20 @@ cc_test(
     copts = ["-std=c++20"],
 )
 
+cc_binary(
+    name = "hot_path_bench",
+    srcs = ["test/hot_path_bench.cpp"],
+    deps = [
+        ":algorithm",
+        ":circular_indexing",
+        ":fixed_unordered_map",
+        ":fixed_vector",
+        ":integer_range",
+        "@com_google_benchmark//:benchmark",
+    ],
+    copts = ["-std=c++20"],
+)
+
 cc_test(
     name = "fixed_map_perf_test",
     srcs = ["test/fixed_map_perf_test.cpp"],
@@ -1725,6 +1739,18 @@ cc_test(
         ":recursive_reflection",
         ":reflection",
         ":struct_view",
+        "@com_google_googletest//:gtest",
+        "@com_google_googletest//:gtest_main",
+    ],
+    copts = ["-std=c++20"],
+)
+
+cc_test(
+    name = "algorithm_test",
+    srcs = ["test/algorithm_test.cpp"],
+    deps = [
+        ":algorithm",
+        ":fixed_vector",
         "@com_google_googletest//:gtest",
         "@com_google_googletest//:gtest_main",
     ],
