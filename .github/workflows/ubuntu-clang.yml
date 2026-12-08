@@ -20,9 +20,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
+          persist-credentials: false
       - name: update vcpkg
         run: |
           git submodule add https://github.com/Microsoft/vcpkg.git vcpkg
@@ -31,7 +32,7 @@ jobs:
           ./vcpkg/bootstrap-vcpkg.sh
 
       - name: Setup Cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           key: ${{ runner.os }}-${{ github.workflow }}-${{ env.BUILD_TYPE }}-${{ hashFiles('**/CMakeLists.txt') }}-${{ hashFiles('./vcpkg.json')}}
           restore-keys: |
@@ -47,7 +48,7 @@ jobs:
             "**/cpm_modules"
 
       - name: Setup Cpp
-        uses: aminya/setup-cpp@v1
+        uses: aminya/setup-cpp@3006fc52cbd7f8c3cfe211a20e77b9c096d0a010 # v1.11.0
         with:
           vcvarsall: false
           cmake: true
