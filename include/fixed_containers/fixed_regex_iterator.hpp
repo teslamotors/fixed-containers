@@ -362,8 +362,8 @@ constexpr FixedString<MAXIMUM_OUTPUT_LENGTH> regex_replace(
     regex_constants::match_flag_type flags = regex_constants::match_default)
 {
     FixedString<MAXIMUM_OUTPUT_LENGTH> output{};
-    fixed_containers::regex_replace(
-        std::back_inserter(output), input.begin(), input.end(), regex, format, flags);
+    const auto [first, last] = fixed_regex_detail::input_range(input);
+    fixed_containers::regex_replace(std::back_inserter(output), first, last, regex, format, flags);
     return output;
 }
 }  // namespace fixed_containers

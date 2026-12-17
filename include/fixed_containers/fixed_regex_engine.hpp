@@ -653,6 +653,14 @@ struct Machine
     }
 };
 
+// match_prev_avail permits reading the byte just before the view. Checked
+// string_view iterators cannot step before begin(), even for a valid suffix.
+[[nodiscard]] constexpr std::ranges::subrange<const char*> input_range(std::string_view input)
+{
+    const char* first = input.data() == nullptr ? "" : input.data();
+    return {first, std::next(first, static_cast<std::ptrdiff_t>(input.size()))};
+}
+
 template <class Range, class It>
 concept MatchRange = std::is_class_v<Range> && requires(const Range& range) {
     { std::ranges::begin(range) } -> std::same_as<It>;
@@ -717,14 +725,16 @@ constexpr bool regex_match(std::string_view input,
                            const Regex& regex,
                            regex_constants::match_flag_type flags = regex_constants::match_default)
 {
-    return fixed_containers::regex_match(input.begin(), input.end(), regex, flags);
+    const auto [first, last] = fixed_regex_detail::input_range(input);
+    return fixed_containers::regex_match(first, last, regex, flags);
 }
 template <fixed_regex_detail::IsFixedRegex Regex>
 constexpr bool regex_search(std::string_view input,
                             const Regex& regex,
                             regex_constants::match_flag_type flags = regex_constants::match_default)
 {
-    return fixed_containers::regex_search(input.begin(), input.end(), regex, flags);
+    const auto [first, last] = fixed_regex_detail::input_range(input);
+    return fixed_containers::regex_search(first, last, regex, flags);
 }
 template <std::size_t C, std::size_t S, fixed_regex_detail::IsFixedRegex Regex>
 constexpr bool regex_match(const char* input,

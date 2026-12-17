@@ -402,6 +402,21 @@ TEST(FixedRegex, SyntaxAndMatchFlags)
     EXPECT_EQ(matches.position(), 1);
 }
 
+TEST(FixedRegex, StringViewWithPreviousCharacter)
+{
+    constexpr std::string_view INPUT = "xa";
+    constexpr auto SUFFIX = INPUT.substr(1);
+    constexpr FixedRegex<4, 8> WORD_START{R"(\ba)"};
+    constexpr auto FLAGS = regex_constants::match_prev_avail;
+
+    // The 'x' preceding the view prevents a word boundary before 'a'.
+    static_assert(regex_match(SUFFIX, WORD_START));
+    static_assert(!regex_match(SUFFIX, WORD_START, FLAGS));
+    static_assert(!regex_search(SUFFIX, WORD_START, FLAGS));
+    static_assert(regex_replace<1>(SUFFIX, WORD_START, "#", FLAGS) == "a");
+    EXPECT_TRUE(regex_match(SUFFIX, Regex{R"(\Ba)"}, FLAGS));
+}
+
 TEST(FixedRegex, ConstexprIteration)
 {
     constexpr bool MATCHES = []
