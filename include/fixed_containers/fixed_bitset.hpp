@@ -209,7 +209,10 @@ public:
     {
     }  // construct with all false values
 
-    static constexpr bool NEED_MASK = Helper::IS_DOUBLE_WIDTH;
+    // The constructor takes a full 64-bit word, so bits at or above BIT_COUNT have to be
+    // dropped for any size below 64. IS_DOUBLE_WIDTH only covers BIT_COUNT <= 32, which left
+    // 33..63 storing the whole word.
+    static constexpr bool NEED_MASK = BIT_COUNT < 64;
     static constexpr std::uint64_t MASK = (1ULL << (NEED_MASK ? BIT_COUNT : 0)) - 1ULL;
 
     constexpr FixedBitset(std::uint64_t val) noexcept
