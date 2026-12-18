@@ -403,6 +403,15 @@ public:
             Checking::invalid_argument("iterators exceed container range", loc);
         }
 
+        if (first == last)
+        {
+            // An empty range is a no-op. Everything below relocates [last, end) onto [first, ...),
+            // and with first == last those are the same addresses: each element would be
+            // move-constructed onto itself and then destroyed, leaving live objects destroyed
+            // and their storage leaked.
+            return const_to_mutable_it(first);
+        }
+
         const auto entry_count_to_move = std::distance(last, cend());
         const auto entry_count_to_remove = std::distance(first, last);
 
@@ -618,6 +627,14 @@ private:
     constexpr iterator advance_all_after_iterator_by_n(const const_iterator pos,
                                                        const std::size_t n)
     {
+        if (n == 0)
+        {
+            // Nothing to make room for, and relocating [pos, end) onto itself would destroy
+            // every element at and after pos. This is reached by insert(pos, first, last) and
+            // insert(pos, ilist) with an empty range.
+            return const_to_mutable_it(pos);
+        }
+
         const std::ptrdiff_t value_count_to_move = std::distance(pos, cend());
         increment_size(n);  // Increment now so iterators are all within valid range
 
