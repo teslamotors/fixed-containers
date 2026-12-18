@@ -136,6 +136,66 @@ struct ComplexStruct
     int c;
 };
 
+TEST(FixedVector, EmptyRangeEraseAndInsertAreNoOps)
+{
+    {
+        FixedVector<std::string, 4> var{
+            std::string(40, 'a'), std::string(40, 'b'), std::string(40, 'c')};
+        var.erase(std::next(var.cbegin(), 1), std::next(var.cbegin(), 1));
+        EXPECT_EQ(3, var.size());
+        EXPECT_EQ(std::string(40, 'a'), var[0]);
+        EXPECT_EQ(std::string(40, 'b'), var[1]);
+        EXPECT_EQ(std::string(40, 'c'), var[2]);
+    }
+    {
+        FixedVector<std::string, 4> var{
+            std::string(40, 'a'), std::string(40, 'b'), std::string(40, 'c')};
+        const std::vector<std::string> none;
+        var.insert(std::next(var.cbegin(), 1), none.begin(), none.end());
+        EXPECT_EQ(3, var.size());
+        EXPECT_EQ(std::string(40, 'a'), var[0]);
+        EXPECT_EQ(std::string(40, 'b'), var[1]);
+        EXPECT_EQ(std::string(40, 'c'), var[2]);
+    }
+    {
+        FixedVector<std::string, 4> var{
+            std::string(40, 'a'), std::string(40, 'b'), std::string(40, 'c')};
+        var.insert(std::next(var.cbegin(), 1), std::initializer_list<std::string>{});
+        EXPECT_EQ(3, var.size());
+        EXPECT_EQ(std::string(40, 'b'), var[1]);
+        EXPECT_EQ(std::string(40, 'c'), var[2]);
+    }
+}
+
+TEST(FixedVector, EraseNonEmptyRanges)
+{
+    {
+        FixedVector<int, 8> var{0, 1, 2, 3};
+        var.erase(var.cbegin());
+        EXPECT_TRUE(std::ranges::equal(var, std::array<int, 3>{1, 2, 3}));
+    }
+    {
+        FixedVector<int, 8> var{0, 1, 2, 3};
+        var.erase(std::next(var.cbegin(), 1));
+        EXPECT_TRUE(std::ranges::equal(var, std::array<int, 3>{0, 2, 3}));
+    }
+    {
+        FixedVector<int, 8> var{0, 1, 2, 3};
+        var.erase(std::prev(var.cend()));
+        EXPECT_TRUE(std::ranges::equal(var, std::array<int, 3>{0, 1, 2}));
+    }
+    {
+        FixedVector<int, 8> var{0, 1, 2, 3};
+        var.erase(std::next(var.cbegin(), 1), std::next(var.cbegin(), 3));
+        EXPECT_TRUE(std::ranges::equal(var, std::array<int, 2>{0, 3}));
+    }
+    {
+        FixedVector<std::string, 8> var{"aa", "bb", "cc"};
+        var.erase(std::next(var.cbegin(), 1));
+        EXPECT_TRUE(std::ranges::equal(var, std::array<std::string, 2>{"aa", "cc"}));
+    }
+}
+
 }  // namespace
 
 TEST(FixedVector, DefaultConstructor)
