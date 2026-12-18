@@ -18,6 +18,7 @@
 #include <list>
 #include <ranges>
 #include <type_traits>
+#include <string>
 #include <utility>
 
 namespace fixed_containers
@@ -2350,3 +2351,37 @@ TEST(FixedList, ArgumentDependentLookup)
     (void)is_full(var1);
 }
 }  // namespace another_namespace_unrelated_to_the_fixed_containers_namespace
+
+namespace fixed_containers
+{
+namespace
+{
+
+TEST(FixedList, RemoveValueThatIsAnElementOfTheList)
+{
+    {
+        FixedList<int, 8> list{3, 0, 3, 1, 3};
+        EXPECT_EQ(3, list.remove(*std::next(list.begin(), 2)));
+        EXPECT_TRUE(std::ranges::equal(list, std::array<int, 2>{0, 1}));
+    }
+    {
+        FixedList<std::string, 8> list{"aa", "bb", "aa"};
+        EXPECT_EQ(2, list.remove(list.front()));
+        EXPECT_TRUE(std::ranges::equal(list, std::array<std::string, 1>{"bb"}));
+    }
+    {
+        // The only element, and the value refers to it.
+        FixedList<int, 8> list{7};
+        EXPECT_EQ(1, list.remove(list.front()));
+        EXPECT_TRUE(list.empty());
+    }
+    {
+        // A value that is not an element of the list.
+        FixedList<int, 8> list{1, 2, 2, 3};
+        EXPECT_EQ(0, list.remove(42));
+        EXPECT_TRUE(std::ranges::equal(list, std::array<int, 4>{1, 2, 2, 3}));
+    }
+}
+
+}  // namespace
+}  // namespace fixed_containers

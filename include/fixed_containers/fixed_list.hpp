@@ -371,7 +371,44 @@ public:
     }
     constexpr size_type remove(const T& value)
     {
-        return remove_if([&value](const T& entry) { return entry == value; });
+        // `value` may refer to an element of this list (LWG 526). Deleting that element partway
+        // through would destroy the object every later comparison reads, so walk the list first
+        // and delete the aliased element last. It compares equal to itself, so it is removed too.
+        const std::size_t first_index = front_index();
+        const std::size_t last_index = end_index();
+
+        size_type removed_counter = 0;
+        std::size_t aliased_index = last_index;
+        bool aliased_element_found = false;
+
+        for (std::size_t i = first_index; i != last_index;)
+        {
+            if (std::addressof(list().at(i)) == std::addressof(value))
+            {
+                aliased_index = i;
+                aliased_element_found = true;
+                i = list().next_of(i);
+                continue;
+            }
+
+            if (list().at(i) == value)
+            {
+                i = list().delete_at_and_return_next_index(i);
+                ++removed_counter;
+            }
+            else
+            {
+                i = list().next_of(i);
+            }
+        }
+
+        if (aliased_element_found)
+        {
+            destroy_at(aliased_index);
+            ++removed_counter;
+        }
+
+        return removed_counter;
     }
 
     constexpr iterator erase(const_iterator first,
