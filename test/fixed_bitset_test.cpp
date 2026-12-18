@@ -12,11 +12,13 @@
 #include <bitset>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <functional>
 #include <iostream>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 namespace fixed_containers
 {
@@ -50,6 +52,56 @@ TEST(FixedBitset, UnsignedLongLongConstructor)
         constexpr FixedBitset<8> VAL1{0xfff0};  // [1,1,1,1,0,0,0,0]
         static_assert(8 == VAL1.size());
         static_assert(4 == VAL1.count());
+    }
+}
+
+TEST(FixedBitset, UnsignedLongLongConstructorDropsBitsAboveSize)
+{
+    // The constructor takes a 64-bit word, so bits at or above size() must be dropped.
+    // std::bitset is the reference; 33..63 used to keep the whole word.
+    {
+        constexpr FixedBitset<40> VAL{~std::uint64_t{0}};
+        static_assert(40 == VAL.size());
+        static_assert(40 == VAL.count());
+        static_assert(VAL.all());
+        static_assert(0xffffffffffULL == VAL.to_ullong());
+    }
+    {
+        constexpr FixedBitset<63> VAL{~std::uint64_t{0}};
+        static_assert(63 == VAL.count());
+        static_assert(0x7fffffffffffffffULL == VAL.to_ullong());
+    }
+    {
+        constexpr FixedBitset<64> VAL{~std::uint64_t{0}};
+        static_assert(64 == VAL.count());
+        static_assert(VAL.all());
+    }
+
+    // Every size in the range the defect covered, against std::bitset.
+    [&]<std::size_t... I>(std::index_sequence<I...>)
+    {
+        auto check = []<std::size_t N>(std::integral_constant<std::size_t, N>)
+        {
+            const FixedBitset<N> fixed{~std::uint64_t{0}};
+            const std::bitset<N> reference{~std::uint64_t{0}};
+            EXPECT_EQ(reference.count(), fixed.count()) << "N=" << N;
+            EXPECT_EQ(reference.all(), fixed.all()) << "N=" << N;
+            EXPECT_EQ(reference.to_ullong(), fixed.to_ullong()) << "N=" << N;
+            EXPECT_EQ(reference.none(), fixed.none()) << "N=" << N;
+        };
+        (check(std::integral_constant<std::size_t, I + 33>{}), ...);
+    }(std::make_index_sequence<31>{});
+
+    // Sizes around the boundaries keep working.
+    {
+        const FixedBitset<32> fixed{0xfff0};
+        const std::bitset<32> reference{0xfff0};
+        EXPECT_EQ(reference.count(), fixed.count());
+    }
+    {
+        const FixedBitset<65> fixed{~std::uint64_t{0}};
+        const std::bitset<65> reference{~std::uint64_t{0}};
+        EXPECT_EQ(reference.count(), fixed.count());
     }
 }
 
