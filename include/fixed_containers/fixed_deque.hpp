@@ -335,8 +335,19 @@ public:
         const std_transition::source_location& loc = std_transition::source_location::current())
     {
         check_not_full(loc);
+        // `value` may refer to an element of this container. Everything from `pos` onwards is
+        // relocated by the call below, so a reference into that range would be read after it has
+        // been moved out of. Take the value first; inserting at the end relocates nothing.
+        if (pos == cend())
+        {
+            auto entry_it = advance_all_after_iterator_by_n(pos, 1);
+            memory::construct_at_address_of(*entry_it, value);
+            return entry_it;
+        }
+
+        value_type value_copy{value};
         auto entry_it = advance_all_after_iterator_by_n(pos, 1);
-        memory::construct_at_address_of(*entry_it, value);
+        memory::construct_at_address_of(*entry_it, std::move(value_copy));
         return entry_it;
     }
     constexpr iterator insert(
@@ -345,8 +356,18 @@ public:
         const std_transition::source_location& loc = std_transition::source_location::current())
     {
         check_not_full(loc);
+        // Same aliasing hazard as the copy overload: the argument may be an element of this
+        // container, which the relocation below would move out from under it.
+        if (pos == cend())
+        {
+            auto entry_it = advance_all_after_iterator_by_n(pos, 1);
+            memory::construct_at_address_of(*entry_it, std::move(value));
+            return entry_it;
+        }
+
+        value_type value_copy{std::move(value)};
         auto entry_it = advance_all_after_iterator_by_n(pos, 1);
-        memory::construct_at_address_of(*entry_it, std::move(value));
+        memory::construct_at_address_of(*entry_it, std::move(value_copy));
         return entry_it;
     }
     template <InputIterator InputIt>
@@ -372,8 +393,18 @@ public:
     constexpr iterator emplace(const_iterator pos, Args&&... args)
     {
         check_not_full(std_transition::source_location::current());
+        // The arguments may refer to elements of this container, which the relocation below
+        // would move out from under them. Build the value before anything moves.
+        if (pos == cend())
+        {
+            auto entry_it = advance_all_after_iterator_by_n(pos, 1);
+            memory::construct_at_address_of(*entry_it, std::forward<Args>(args)...);
+            return entry_it;
+        }
+
+        value_type value_copy{std::forward<Args>(args)...};
         auto entry_it = advance_all_after_iterator_by_n(pos, 1);
-        memory::construct_at_address_of(*entry_it, std::forward<Args>(args)...);
+        memory::construct_at_address_of(*entry_it, std::move(value_copy));
         return entry_it;
     }
 

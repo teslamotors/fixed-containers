@@ -20,6 +20,7 @@
 #include <iterator>
 #include <limits>
 #include <type_traits>
+#include <string>
 #include <utility>
 
 namespace fixed_containers
@@ -2393,3 +2394,47 @@ TEST(FixedDeque, ArgumentDependentLookup)
     (void)is_full(var1);
 }
 }  // namespace another_namespace_unrelated_to_the_fixed_containers_namespace
+
+namespace fixed_containers
+{
+namespace
+{
+TEST(FixedDeque, InsertValueThatIsAnElementOfTheContainer)
+{
+    {
+        FixedDeque<int, 8> var{1, 2, 3};
+        var.insert(var.begin(), var.back());
+        EXPECT_TRUE(std::ranges::equal(var, std::array<int, 4>{3, 1, 2, 3}));
+    }
+    {
+        FixedDeque<int, 8> var{1, 2, 3};
+        var.insert(std::next(var.begin(), 1), var.front());
+        EXPECT_TRUE(std::ranges::equal(var, std::array<int, 4>{1, 1, 2, 3}));
+    }
+    {
+        FixedDeque<int, 8> var{1, 2, 3};
+        var.insert(var.end(), var.front());
+        EXPECT_TRUE(std::ranges::equal(var, std::array<int, 4>{1, 2, 3, 1}));
+    }
+    {
+        FixedDeque<std::string, 8> var{"aa", "bb", "cc"};
+        var.insert(std::next(var.begin(), 1), var.back());
+        EXPECT_TRUE(std::ranges::equal(
+            var, std::array<std::string, 4>{"aa", "cc", "bb", "cc"}));
+    }
+    {
+        FixedDeque<std::string, 8> var{"aa", "bb", "cc"};
+        var.emplace(var.begin(), var.back());
+        EXPECT_TRUE(std::ranges::equal(
+            var, std::array<std::string, 4>{"cc", "aa", "bb", "cc"}));
+    }
+    {
+        FixedDeque<std::string, 8> var{"aa", "bb", "cc"};
+        var.insert(std::next(var.begin(), 2), std::move(var.back()));
+        EXPECT_TRUE(std::ranges::equal(
+            var, std::array<std::string, 4>{"aa", "bb", "cc", ""}));
+    }
+}
+
+}  // namespace
+}  // namespace fixed_containers
