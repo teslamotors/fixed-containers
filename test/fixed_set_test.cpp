@@ -640,6 +640,23 @@ TEST(FixedSet, ReverseIteratorBasic)
     static_assert(*std::prev(VAL1.rend(), 4) == 4);
 }
 
+TEST(FixedSet, ReverseIteratorUnorderedInsertion)
+{
+    constexpr FixedSet<int, 10> VAL1{5, 3, 8, 1, 9};
+
+    static_assert(std::ranges::equal(std::array{9, 8, 5, 3, 1},
+                                     std::ranges::subrange(VAL1.rbegin(), VAL1.rend())));
+    static_assert(*std::prev(VAL1.rend(), 1) == 1);
+}
+
+TEST(FixedSet, ReverseIteratorEmpty)
+{
+    constexpr FixedSet<int, 10> VAL1{};
+
+    static_assert(VAL1.rbegin() == VAL1.rend());
+    static_assert(VAL1.crbegin() == VAL1.crend());
+}
+
 TEST(FixedSet, ReverseIteratorBase)
 {
     constexpr auto VAL1 = []()
