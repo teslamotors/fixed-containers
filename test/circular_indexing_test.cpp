@@ -5,6 +5,8 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 
 namespace fixed_containers::circular_indexing
 {
@@ -65,6 +67,14 @@ TEST(CyclesAndInteger, DecrementIndexWithWraparound)
         constexpr CyclesAndInteger RESULT = decrement_index_with_wraparound(RANGE, START_INDEX, 62);
         static_assert(-5 == RESULT.cycles);
         static_assert(5 == RESULT.integer);
+    }
+    {
+        // A range of one element, from the starting offset of `FixedDeque`
+        static constexpr IntegerRange RANGE = IntegerRange::closed_open(0, 1);
+        static constexpr std::size_t START_INDEX = (std::numeric_limits<std::size_t>::max)() / 2;
+        constexpr CyclesAndInteger RESULT = decrement_index_with_wraparound(RANGE, START_INDEX, 1);
+        static_assert((std::numeric_limits<std::int64_t>::max)() - 1 == RESULT.cycles);
+        static_assert(0 == RESULT.integer);
     }
 }
 

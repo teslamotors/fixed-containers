@@ -500,6 +500,18 @@ TEST(FixedCircularDeque, PushFront)
     run_test(FixedCircularDequeInitialStateLastIndex{});
 }
 
+TEST(FixedCircularDeque, PushFrontCapacityOfOne)
+{
+    constexpr auto VAL1 = []()
+    {
+        FixedCircularDeque<int, 1> var{};
+        var.push_front(5);
+        return var;
+    }();
+
+    static_assert(std::ranges::equal(VAL1, std::array{5}));
+}
+
 TEST(FixedCircularDeque, PushFrontExceedsCapacity)
 {
     auto run_test = []<IsFixedCircularDequeFactory Factory>(Factory&&)

@@ -63,7 +63,9 @@ constexpr CyclesAndInteger decrement_index_with_wraparound(const IntegerRangeTyp
         int_math::safe_subtract(negative_cycles * range_size, n).template cast<std::size_t>();
 
     CyclesAndInteger out = increment_index_with_wraparound(range, index, positive_modulo);
-    out.cycles -= static_cast<std::int64_t>(negative_cycles);
+    // Subtract as unsigned: `out.cycles` can be the lowest int64_t when range_size is 1.
+    out.cycles = static_cast<std::int64_t>(static_cast<std::uint64_t>(out.cycles) -
+                                           static_cast<std::uint64_t>(negative_cycles));
     return out;
 }
 }  // namespace fixed_containers::circular_indexing

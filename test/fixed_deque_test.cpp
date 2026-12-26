@@ -471,6 +471,18 @@ TEST(FixedDeque, PushFront)
     run_test(FixedDequeInitialStateLastIndex{});
 }
 
+TEST(FixedDeque, PushFrontCapacityOfOne)
+{
+    constexpr auto VAL1 = []()
+    {
+        FixedDeque<int, 1> var{};
+        var.push_front(5);
+        return var;
+    }();
+
+    static_assert(std::ranges::equal(VAL1, std::array{5}));
+}
+
 TEST(FixedDeque, PushFrontExceedsCapacity)
 {
     auto run_test = []<IsFixedDequeFactory Factory>(Factory&&)
