@@ -896,7 +896,7 @@ public:
 
     // TODO: Use O(N) algorithm. Do non-recursive
     constexpr FixedRedBlackTree(const FixedRedBlackTree& other)
-      : FixedRedBlackTree()
+      : FixedRedBlackTree(other.IMPLEMENTATION_DETAIL_DO_NOT_USE_comparator_)
     {
         for (NodeIndex i = other.index_of_min_at(); i != NULL_INDEX;
              i = other.index_of_successor_at(i))
@@ -913,8 +913,9 @@ public:
             }
         }
     }
+    // Copy the comparator in both move operations so it remains usable in the source.
     constexpr FixedRedBlackTree(FixedRedBlackTree&& other) noexcept
-      : FixedRedBlackTree()
+      : FixedRedBlackTree(other.IMPLEMENTATION_DETAIL_DO_NOT_USE_comparator_)
     {
         for (NodeIndex i = other.index_of_min_at(); i != NULL_INDEX;
              i = other.index_of_successor_at(i))
@@ -936,6 +937,8 @@ public:
         other.clear();
     }
     constexpr FixedRedBlackTree& operator=(const FixedRedBlackTree& other)
+        requires(NotTriviallyCopyAssignable<K> || NotTriviallyCopyAssignable<V>) &&
+                IsNotReference<Compare> && CopyAssignable<Compare>
     {
         if (this == &other)
         {
@@ -943,6 +946,8 @@ public:
         }
 
         this->clear();
+        this->IMPLEMENTATION_DETAIL_DO_NOT_USE_comparator_ =
+            other.IMPLEMENTATION_DETAIL_DO_NOT_USE_comparator_;
         for (NodeIndex i = other.index_of_min_at(); i != NULL_INDEX;
              i = other.index_of_successor_at(i))
         {
@@ -960,6 +965,8 @@ public:
         return *this;
     }
     constexpr FixedRedBlackTree& operator=(FixedRedBlackTree&& other) noexcept
+        requires(NotTriviallyMoveAssignable<K> || NotTriviallyMoveAssignable<V>) &&
+                IsNotReference<Compare> && CopyAssignable<Compare>
     {
         if (this == &other)
         {
@@ -967,6 +974,8 @@ public:
         }
 
         this->clear();
+        this->IMPLEMENTATION_DETAIL_DO_NOT_USE_comparator_ =
+            other.IMPLEMENTATION_DETAIL_DO_NOT_USE_comparator_;
         for (NodeIndex i = other.index_of_min_at(); i != NULL_INDEX;
              i = other.index_of_successor_at(i))
         {

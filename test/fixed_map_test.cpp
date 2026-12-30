@@ -1636,6 +1636,34 @@ TEST(FixedUnorderedMap, ComplexNontrivialMoves)
     map_1.clear();
 }
 
+TEST(FixedMap, CopyAndMovePreserveComparator)
+{
+    struct BucketOrder
+    {
+        int width = 10;
+        bool operator()(int left, int right) const { return left / width < right / width; }
+    };
+    using Map = FixedMap<int, std::string, 4, BucketOrder>;
+    using ByReference = FixedMap<int, std::string, 4, BucketOrder&>;
+    static_assert(NotCopyAssignable<ByReference>);
+    static_assert(NotMoveAssignable<ByReference>);
+
+    // The default comparator treats all three keys as equivalent.
+    const Map source{{{1, "one"}, {2, "two"}, {3, "three"}}, BucketOrder{1}};
+    Map copy{source};
+    EXPECT_EQ(source, copy);
+    const Map moved{std::move(copy)};
+    EXPECT_EQ(source, moved);
+
+    Map assigned{{{4, "four"}}, BucketOrder{5}};
+    assigned = source;
+    EXPECT_EQ(source, assigned);
+    Map move_assigned;
+    move_assigned = std::move(assigned);
+    EXPECT_EQ(source, move_assigned);
+    EXPECT_FALSE(move_assigned.contains(4));
+}
+
 static constexpr int INT_VALUE_10 = 10;
 static constexpr int INT_VALUE_20 = 20;
 static constexpr int INT_VALUE_30 = 30;
