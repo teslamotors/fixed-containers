@@ -305,9 +305,20 @@ struct MetadataExtractor<T>
         return StructTreeNodeMetadata{
             .metadata_type = METADATA_TYPE,
             .detail_type = type_name<Type>(),
-            .call_interface = EnumCallInterface{.enum_name = [](const void* instance) {
-                return magic_enum::enum_name(*static_cast<const Type*>(instance));
-            }}};
+            .call_interface = EnumCallInterface{
+                .enum_name = []([[maybe_unused]] const void* instance) -> std::string_view
+                {
+                    // Newer versions of magic_enum do not compile for enums without reflected
+                    // values, e.g. if all values are out of range or the enum is only declared.
+                    if constexpr (magic_enum::enum_count<Type>() == 0)
+                    {
+                        return {};
+                    }
+                    else
+                    {
+                        return magic_enum::enum_name(*static_cast<const Type*>(instance));
+                    }
+                }}};
     }
 };
 

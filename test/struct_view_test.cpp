@@ -272,6 +272,34 @@ TEST(StructView, SubStructViewOfEnum)
 
 namespace
 {
+enum class EnumOutOfReflectionRange : uint64_t
+{
+    A = 0x0123'4567'89AB'CDEFULL,
+};
+
+struct EnumOutOfReflectionRangeSuperStruct
+{
+    EnumOutOfReflectionRange enum_field{EnumOutOfReflectionRange::A};
+};
+}  // namespace
+
+TEST(StructView, SubStructViewOfEnumWithoutReflectedValues)
+{
+    static_assert(magic_enum::enum_count<EnumOutOfReflectionRange>() == 0);
+
+    auto super_struct = EnumOutOfReflectionRangeSuperStruct{};
+    auto sub_struct = EnumSubStruct{.enum_field = "overwritten"};
+
+    const auto super_struct_view = StructView(super_struct);
+    const auto sub_struct_view = StructView(sub_struct);
+
+    sub_struct_view_of(super_struct, super_struct_view, out{sub_struct}, sub_struct_view);
+
+    EXPECT_EQ(sub_struct.enum_field, "");
+}
+
+namespace
+{
 inline constexpr std::size_t TEST_ARRAY_SIZE = 3;
 
 struct PointXYZ
