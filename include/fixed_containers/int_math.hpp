@@ -3,6 +3,7 @@
 #include "fixed_containers/assert_or_abort.hpp"
 
 #include <concepts>
+#include <limits>
 
 namespace fixed_containers::int_math
 {
@@ -95,7 +96,23 @@ template <std::integral T>
 constexpr T divide_integers_rounding_up(const T dividend, const T divisor)
 {
     assert_or_abort(divisor != static_cast<T>(0));
-    return ((dividend - static_cast<T>(1)) / divisor) + static_cast<T>(1);
+    if constexpr (std::signed_integral<T>)
+    {
+        assert_or_abort(dividend != (std::numeric_limits<T>::min)() ||
+                        divisor != static_cast<T>(-1));
+        const auto quotient = static_cast<T>(dividend / divisor);
+        const auto remainder = static_cast<T>(dividend % divisor);
+        const bool round_up = remainder != static_cast<T>(0) &&
+                              ((dividend > static_cast<T>(0)) == (divisor > static_cast<T>(0)));
+        return static_cast<T>(quotient + (round_up ? static_cast<T>(1) : static_cast<T>(0)));
+    }
+    else
+    {
+        const auto quotient = static_cast<T>(dividend / divisor);
+        const auto remainder = static_cast<T>(dividend % divisor);
+        return static_cast<T>(
+            quotient + (remainder != static_cast<T>(0) ? static_cast<T>(1) : static_cast<T>(0)));
+    }
 }
 
 }  // namespace fixed_containers::int_math
