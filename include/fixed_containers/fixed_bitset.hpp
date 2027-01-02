@@ -35,6 +35,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <string>
 #include <type_traits>
 
@@ -45,7 +46,6 @@ struct FixedBitsetHelper
 {
     using Ty = std::conditional_t<BIT_COUNT <= 32, std::uint32_t, std::uint64_t>;
 
-    static constexpr bool IS_DOUBLE_WIDTH = std::is_same_v<Ty, std::uint32_t>;
     static constexpr std::size_t BITS_PER_WORD = CHAR_BIT * sizeof(Ty);
     static constexpr std::size_t WORD_COUNT =
         BIT_COUNT == 0 ? 0 : (BIT_COUNT - 1) / BITS_PER_WORD;  // NB: number of words - 1
@@ -209,8 +209,9 @@ public:
     {
     }  // construct with all false values
 
-    static constexpr bool NEED_MASK = Helper::IS_DOUBLE_WIDTH;
-    static constexpr std::uint64_t MASK = (1ULL << (NEED_MASK ? BIT_COUNT : 0)) - 1ULL;
+    static constexpr bool NEED_MASK = BIT_COUNT < CHAR_BIT * sizeof(std::uint64_t);
+    static constexpr std::uint64_t MASK =
+        (std::uint64_t{1} << (NEED_MASK ? BIT_COUNT : 0)) - std::uint64_t{1};
 
     constexpr FixedBitset(std::uint64_t val) noexcept
       : IMPLEMENTATION_DETAIL_DO_NOT_USE_data_{static_cast<Ty>(NEED_MASK ? val & MASK : val)}
@@ -584,7 +585,7 @@ public:
                 }
             }
 
-            if (preconditions::test(data_at(0) <= ULONG_MAX))
+            if (preconditions::test(data_at(0) <= (std::numeric_limits<std::uint32_t>::max)()))
             {
                 CheckingType::invalid_argument("FixedBitSet to_ulong overflow error (2)", loc);
             }

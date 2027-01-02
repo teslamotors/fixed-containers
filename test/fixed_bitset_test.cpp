@@ -12,9 +12,11 @@
 #include <bitset>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <functional>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <type_traits>
 
@@ -50,6 +52,113 @@ TEST(FixedBitset, UnsignedLongLongConstructor)
         constexpr FixedBitset<8> VAL1{0xfff0};  // [1,1,1,1,0,0,0,0]
         static_assert(8 == VAL1.size());
         static_assert(4 == VAL1.count());
+    }
+
+    {
+        constexpr FixedBitset<0> VAL1{0xFFFFFFFFFFFFFFFFULL};
+        static_assert(0 == VAL1.size());
+        static_assert(0 == VAL1.count());
+        static_assert(!VAL1.any());
+        static_assert(VAL1.none());
+        static_assert(VAL1.all());
+        static_assert(VAL1 == FixedBitset<0>{});
+        static_assert(0U == VAL1.to_ulong());
+        static_assert(0ULL == VAL1.to_ullong());
+    }
+
+    {
+        constexpr FixedBitset<32> VAL1{0xFFFFFFFFFFFFFFFFULL};
+        static_assert(32 == VAL1.size());
+        static_assert(32 == VAL1.count());
+        static_assert(VAL1.all());
+        static_assert(0xFFFFFFFFU == VAL1.to_ulong());
+        static_assert(0xFFFFFFFFULL == VAL1.to_ullong());
+
+        constexpr FixedBitset<32> VAL2{1ULL << 32U};
+        static_assert(0 == VAL2.count());
+        static_assert(!VAL2.any());
+        static_assert(VAL2.none());
+        static_assert(VAL2 == FixedBitset<32>{});
+    }
+
+    {
+        constexpr FixedBitset<33> VAL1{0xFFFFFFFFFFFFFFFFULL};
+        static_assert(33 == VAL1.size());
+        static_assert(33 == VAL1.count());
+        static_assert(VAL1.all());
+        static_assert(((1ULL << 33U) - 1ULL) == VAL1.to_ullong());
+
+        constexpr FixedBitset<33> VAL2{1ULL << 33U};
+        static_assert(0 == VAL2.count());
+        static_assert(!VAL2.any());
+        static_assert(VAL2.none());
+        static_assert(VAL2 == FixedBitset<33>{});
+    }
+
+    {
+        constexpr FixedBitset<40> VAL1{0xFFFFFFFFFFFFFFFFULL};
+        constexpr FixedBitset<40> ALL_SET = []
+        {
+            FixedBitset<40> bitset{};
+            bitset.set();
+            return bitset;
+        }();
+        static_assert(40 == VAL1.size());
+        static_assert(40 == VAL1.count());
+        static_assert(VAL1.all());
+        static_assert(((1ULL << 40U) - 1ULL) == VAL1.to_ullong());
+        static_assert(VAL1 == ALL_SET);
+        EXPECT_EQ(std::hash<FixedBitset<40>>{}(VAL1), std::hash<FixedBitset<40>>{}(ALL_SET));
+
+        constexpr FixedBitset<40> VAL2{1ULL << 50U};
+        static_assert(0 == VAL2.count());
+        static_assert(!VAL2.any());
+        static_assert(VAL2.none());
+        static_assert(VAL2 == FixedBitset<40>{});
+        static_assert((VAL2 >> 20).none());
+        static_assert(!(VAL2 >> 20).test(30));
+        static_assert(0ULL == VAL2.to_ullong());
+        EXPECT_EQ(std::hash<FixedBitset<40>>{}(VAL2),
+                  std::hash<FixedBitset<40>>{}(FixedBitset<40>{}));
+    }
+
+    {
+        constexpr FixedBitset<63> VAL1{0xFFFFFFFFFFFFFFFFULL};
+        static_assert(63 == VAL1.size());
+        static_assert(63 == VAL1.count());
+        static_assert(VAL1.all());
+        static_assert(((1ULL << 63U) - 1ULL) == VAL1.to_ullong());
+
+        constexpr FixedBitset<63> VAL2{1ULL << 63U};
+        static_assert(0 == VAL2.count());
+        static_assert(!VAL2.any());
+        static_assert(VAL2.none());
+        static_assert(VAL2 == FixedBitset<63>{});
+    }
+
+    {
+        constexpr FixedBitset<64> VAL1{0xFFFFFFFFFFFFFFFFULL};
+        static_assert(64 == VAL1.size());
+        static_assert(64 == VAL1.count());
+        static_assert(VAL1.all());
+        static_assert(0xFFFFFFFFFFFFFFFFULL == VAL1.to_ullong());
+    }
+
+    {
+        constexpr FixedBitset<65> VAL1{0xFFFFFFFFFFFFFFFFULL};
+        static_assert(65 == VAL1.size());
+        static_assert(64 == VAL1.count());
+        static_assert(!VAL1.all());
+        static_assert(!VAL1.test(64));
+        static_assert(0xFFFFFFFFFFFFFFFFULL == VAL1.to_ullong());
+    }
+
+    {
+        constexpr FixedBitset<128> VAL1{0xFFFFFFFFFFFFFFFFULL};
+        static_assert(128 == VAL1.size());
+        static_assert(64 == VAL1.count());
+        static_assert(!VAL1.all());
+        static_assert(0xFFFFFFFFFFFFFFFFULL == VAL1.to_ullong());
     }
 }
 
@@ -564,13 +673,51 @@ TEST(FixedBitset, ToUlong)
 {
     const FixedBitset<8> val1{"00101010"};
     EXPECT_EQ(42, val1.to_ulong());
+
+    constexpr std::uint32_t MAX_U32 = (std::numeric_limits<std::uint32_t>::max)();
+    static_assert(0U == FixedBitset<0>{0xFFFFFFFFFFFFFFFFULL}.to_ulong());
+    static_assert(MAX_U32 == FixedBitset<32>{MAX_U32}.to_ulong());
+    static_assert(MAX_U32 == FixedBitset<33>{MAX_U32}.to_ulong());
+    static_assert(0U == FixedBitset<40>{1ULL << 50U}.to_ulong());
+    static_assert(MAX_U32 == FixedBitset<64>{MAX_U32}.to_ulong());
+    static_assert(MAX_U32 == FixedBitset<128>{MAX_U32}.to_ulong());
 }
 
 TEST(FixedBitset, ToUlongOverflow)
 {
-    FixedBitset<128> val1{42};
-    val1.flip();
-    EXPECT_DEATH((void)val1.to_ulong(), "");
+    {
+        FixedBitset<128> val1{42};
+        val1.flip();
+        EXPECT_DEATH((void)val1.to_ulong(), "");
+    }
+
+    {
+        using ReportingBitset33 = FixedBitset<33, SequenceContainerReportingChecking<bool, 33>>;
+        const ReportingBitset33 val1{1ULL << 32U};
+        EXPECT_DEATH((void)val1.to_ulong(), "reached invalid_argument");
+    }
+
+    {
+        using ReportingBitset40 = FixedBitset<40, SequenceContainerReportingChecking<bool, 40>>;
+        const ReportingBitset40 val1{0xFFFFFFFFFFFFFFFFULL};
+        EXPECT_DEATH((void)val1.to_ulong(), "reached invalid_argument");
+    }
+
+    {
+        const ReportingBitset64 val1{1ULL << 32U};
+        EXPECT_DEATH((void)val1.to_ulong(), "reached invalid_argument");
+    }
+
+    {
+        const ReportingBitset64 val1{1ULL << 40U};
+        EXPECT_DEATH((void)val1.to_ulong(), "reached invalid_argument");
+    }
+
+    {
+        using ReportingBitset128 = FixedBitset<128, SequenceContainerReportingChecking<bool, 128>>;
+        const ReportingBitset128 val1{1ULL << 32U};
+        EXPECT_DEATH((void)val1.to_ulong(), "reached invalid_argument");
+    }
 }
 
 TEST(FixedBitset, ToUllong)
